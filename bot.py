@@ -512,7 +512,7 @@ SUPPORT_URL = ""    # например "https://t.me/твой_username"
 
 WELCOME_TEXT = (
     "👋 <b>Привет!</b>\n"
-    "GoldBot — бот, который поможет вам легко и безопасно "
+    "TDS Bot — бот, который поможет вам легко и безопасно "
     "<b>управлять вашими группами</b>!\n\n"
     "👉 Добавьте меня в супергруппу и сделайте <b>Администратором</b>, "
     "чтобы я сразу же начал действовать!\n\n"
@@ -535,7 +535,7 @@ SETTINGS_TEXT = (
 
 INFO_TEXT = (
     "ℹ️ <b>Информация</b>\n\n"
-    "GoldBot — модератор для групп:\n"
+    "TDS Bot — модератор для групп:\n"
     "• варны, муты и баны\n"
     "• автоматические триггеры на слова и фразы\n"
     "• система рангов для администрации\n\n"
@@ -884,7 +884,9 @@ async def moderation(message: Message):
             return
         warns = get_warns(chat_id, target.id)
         if not warns:
-            await message.answer("У пользователя нет действующих варнов.")
+            await message.answer(
+                f"У {display_user(target)} нет действующих варнов."
+            )
             return
         result = f"📋 ВАРНЫ: {display_user(target)}\n\n"
         for i, warn in enumerate(warns, 1):
@@ -939,7 +941,9 @@ async def moderation(message: Message):
         if remove_warn(chat_id, target.id):
             await message.answer("✅ Варн снят.")
         else:
-            await message.answer("У пользователя нет действующих варнов.")
+            await message.answer(
+                f"У {display_user(target)} нет действующих варнов."
+            )
 
     elif command == "мут":
         target = await get_target(message)
@@ -978,7 +982,7 @@ async def moderation(message: Message):
             if member.status != "restricted" or getattr(
                 member, "can_send_messages", True
             ):
-                await message.answer("Пользователь не замучен.")
+                await message.answer(f"{display_user(target)} не замучен.")
                 return
             # Возвращаем права, которые в этой группе стоят по умолчанию.
             chat = await message.bot.get_chat(chat_id)
@@ -1020,11 +1024,16 @@ async def moderation(message: Message):
             await message.answer(f"Ошибка: {e}")
 
     elif command == "разбан":
+        label = None
         if message.reply_to_message:
             replied = message.reply_to_message.from_user
             target_id = replied.id if replied else None
+            if replied:
+                label = display_user(replied)
         else:
             target_id = find_user_id(args.split()[0]) if args else None
+            if args and args.split()[0].startswith("@"):
+                label = args.split()[0]
         if not target_id:
             await message.answer(
                 "Ответь командой на сообщение пользователя или укажи "
@@ -1036,7 +1045,15 @@ async def moderation(message: Message):
             await message.bot.unban_chat_member(
                 chat_id, target_id, only_if_banned=True
             )
-            await message.answer("✅ Пользователь разбанен.")
+            if not label:
+                try:
+                    member = await message.bot.get_chat_member(
+                        chat_id, target_id
+                    )
+                    label = display_user(member.user)
+                except Exception:
+                    label = str(target_id)
+            await message.answer(f"✅ {label} разбанен.")
         except Exception as e:
             await message.answer(f"Ошибка: {e}")
 
@@ -1062,13 +1079,13 @@ async def main():
     init_db()
     bot = Bot(token=TOKEN)
     await bot.delete_webhook(drop_pending_updates=True)
-    await notify_known_chats(bot, "🟢 GoldBot активен!")
-    print("GoldBot запущен!")
+    await notify_known_chats(bot, "🟢 TDS Bot активен!")
+    print("TDS Bot запущен!")
     try:
         await dp.start_polling(bot)
     finally:
         # Срабатывает при штатной остановке, например Ctrl+C.
-        await notify_known_chats(bot, "🔴 GoldBot неактивен!")
+        await notify_known_chats(bot, "🔴 TDS Bot неактивен!")
         await bot.session.close()
 
 
@@ -1076,4 +1093,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("GoldBot остановлен.")
+        print("TDS Bot остановлен.")
